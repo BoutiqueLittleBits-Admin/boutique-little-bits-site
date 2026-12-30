@@ -108,3 +108,9 @@ body {
 .brand-lockup.text-white .brand-lockup-script {
   color: #fff;
 }
+
+/* Exact approved Etsy artwork. All other content and styling remains unchanged. */
+.etsy-header-banner { display:block; width:100%; margin:0 auto; max-width:1600px; }
+.etsy-header-banner img { display:block; width:100%; height:auto; object-fit:contain; }
+.etsy-header-icon img { display:block; width:58px; height:58px; object-fit:contain; border-radius:10px; }
+@media(max-width:480px) { .etsy-header-icon img { width:52px; height:52px; } }

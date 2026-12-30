@@ -15,16 +15,15 @@ export default function Header() {
   const navLinkClass = "relative inline-flex h-11 items-center justify-center px-2 text-xs font-bold uppercase tracking-[0.16em] transition whitespace-nowrap";
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/30 bg-white/16 backdrop-blur-xl">
+    <header className="relative z-50 border-b border-brand-lavender bg-white/90">
+      <a href="/" className="etsy-header-banner" aria-label="Little Bits Boutique home — The best gifts come in little bits, thoughtfully curated by HolleeAnn">
+        <img src="/brand/etsy-rainbow-banner.png" alt="Little Bits Boutique. The best gifts come in little bits. Thoughtfully curated by HolleeAnn." width="2172" height="724" />
+      </a>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-6 sm:px-5 md:gap-8 md:px-8">
-        <a href="/" className="flex-shrink-0 text-brand-plum" aria-label="Boutique Little Bits home">
-          <span className="brand-lockup">
-            <span className="brand-lockup-script text-4xl sm:text-5xl md:text-6xl">Litt<span className="inline-block origin-bottom scale-y-[0.86]">l</span>e Bits</span>
-            <span className="brand-lockup-label text-brand-plum/70">Boutique</span>
-          </span>
+        <a href="/" className="flex-shrink-0 etsy-header-icon" aria-label="Little Bits Boutique home">
+          <img src="/brand/etsy-shop-icon.png" alt="Little Bits Boutique" width="64" height="64" />
         </a>
-
-        <nav className="hidden md:flex flex-1 justify-center min-w-0">
+        <nav className="hidden lg:flex flex-1 justify-center min-w-0">
           <div className="inline-flex h-11 items-center gap-6 whitespace-nowrap">
             {[
               ['/', 'Home'],
@@ -52,7 +51,7 @@ export default function Header() {
         </nav>
 
         <div className="flex flex-shrink-0 items-center justify-end gap-2 md:gap-3">
-          <a href="/shop" className={`${headerButtonClass} hidden lg:inline-flex min-w-[124px]`}>
+          <a href="/shop" className={`${headerButtonClass} hidden xl:inline-flex min-w-[124px]`}>
             Search gifts
           </a>
           <div className="relative group">
@@ -125,14 +124,14 @@ export default function Header() {
             </div>
           </div>
 
-          <button onClick={() => setMenuOpen(!menuOpen)} className={`${headerButtonClass} md:hidden`} aria-label="Toggle menu">
+          <button onClick={() => setMenuOpen(!menuOpen)} className={`${headerButtonClass} lg:hidden`} aria-label="Toggle menu">
             {menuOpen ? 'x' : 'Menu'}
           </button>
         </div>
       </div>
 
       {menuOpen && (
-        <nav className="md:hidden border-t border-brand-lavender bg-white/88 px-6 py-4 backdrop-blur-md">
+        <nav className="lg:hidden border-t border-brand-lavender bg-white/88 px-6 py-4 backdrop-blur-md">
           <div className="flex flex-col gap-4 text-brand-ink font-medium">
             <a href="/" className="hover:text-brand-coral transition-colors py-2">Home</a>
             <a href="/shop" className="hover:text-brand-coral transition-colors py-2">Shop</a>
