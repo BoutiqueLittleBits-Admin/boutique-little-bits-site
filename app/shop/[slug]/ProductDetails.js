@@ -1,5 +1,6 @@
 "use client";
 import { useState } from 'react';
+import {validateBraceletAnswers} from '../../../lib/preview-personalized-catalog.mjs';
 import { useCart } from '../../components/CartContext';
 import Toast from '../../components/Toast';
 import TrustStrip from '../../components/TrustStrip';
@@ -44,6 +45,8 @@ export default function ProductDetails({ product, relatedProducts }) {
       setPersonalizationError('Please fill in the personalization details');
       return;
     }
+    if(fields.some(f=>f.type==='email'&&personalizationAnswers[f.key]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalizationAnswers[f.key]))){setPersonalizationError('Please enter a valid email address.');return;}
+    if(product.braceletKind){const problem=validateBraceletAnswers(personalizationAnswers);if(problem){setPersonalizationError(problem);return;}}
     setPersonalizationError('');
     const allImages = product.images?.length > 0 ? product.images : [product.externalImageUrl];
     const variationName = selectedVariation?.name || '';
@@ -121,10 +124,10 @@ export default function ProductDetails({ product, relatedProducts }) {
 
               <div className="mt-6 rounded-[1.5rem] border border-brand-lavender bg-brand-cream p-4">
                 <TrustStrip compact items={[
-                  { label: "Ships in " + processingTime, detail: "Packed with care" },
-                  { label: "Free shipping over $50", detail: "Automatic at checkout" },
+                  { label: (product.countdownKind?"":"Ships in ") + processingTime, detail: "Packed with care" },
+                  { label: product.freeShipping ? "Free shipping" : "Free shipping over $50", detail: "Automatic at checkout" },
                   { label: "Gift-ready option", detail: "Add wrap or a note in cart" },
-                  { label: "Secure checkout", detail: "Powered by Stripe" },
+                  { label: "Private preview", detail: "Checkout not yet enabled" },
                 ]} />
               </div>
 
@@ -151,7 +154,7 @@ export default function ProductDetails({ product, relatedProducts }) {
                 </div>
               )}
 
-              {product.hasPersonalization && fields.length>0 && (<div className="mt-7 space-y-5">{fields.map(f=>(<div key={f.key}><label htmlFor={f.key} className="block font-bold text-brand-plum">{f.label}{f.required?" *":""}</label><p className="text-sm text-brand-taupe mt-1">{f.instructions}</p>{f.type==="text"&&f.maxLength>256?<textarea id={f.key} value={personalizationAnswers[f.key]||""} maxLength={f.maxLength} onChange={e=>setPersonalizationAnswers({...personalizationAnswers,[f.key]:e.target.value})} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream" rows={3}/>:<input id={f.key} type={["email","number","date"].includes(f.type)?f.type:"text"} value={personalizationAnswers[f.key]||""} maxLength={f.maxLength||256} onChange={e=>setPersonalizationAnswers({...personalizationAnswers,[f.key]:e.target.value})} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream"/>}</div>))}{personalizationError&&<p className="text-red-600">{personalizationError}</p>}</div>)}
+              {product.hasPersonalization && fields.length>0 && (<div className="mt-7 space-y-5">{fields.map(f=>(<div key={f.key}><label htmlFor={f.key} className="block font-bold text-brand-plum">{f.label}{f.required?" *":""}</label><p className="text-sm text-brand-taupe mt-1">{f.instructions}</p>{f.type==="select"?<select id={f.key} required={f.required} value={personalizationAnswers[f.key]||""} onChange={e=>{const value=e.target.value;setPersonalizationAnswers({...personalizationAnswers,[f.key]:value,...(product.braceletKind&&f.key==='colorStyle'?{colors:value==='Pastel Rainbow'?'Pastel':value==='Classic Rainbow'?'Classic':''}:{})});setPersonalizationError('')}} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream"><option value="">Select an option</option>{f.options.map(o=><option key={o} value={o}>{o}</option>)}</select>:f.type==="text"&&f.maxLength>256?<textarea id={f.key} required={f.required} value={personalizationAnswers[f.key]||""} maxLength={f.maxLength} onChange={e=>setPersonalizationAnswers({...personalizationAnswers,[f.key]:e.target.value})} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream" rows={3}/>:<input id={f.key} required={f.required} readOnly={product.braceletKind&&f.key==="colors"&&["Pastel Rainbow","Classic Rainbow"].includes(personalizationAnswers.colorStyle)} type={["email","number","date"].includes(f.type)?f.type:"text"} value={personalizationAnswers[f.key]||""} maxLength={f.maxLength||256} onChange={e=>setPersonalizationAnswers({...personalizationAnswers,[f.key]:e.target.value})} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream"/>}</div>))}{personalizationError&&<p className="text-red-600">{personalizationError}</p>}</div>)}
               {product.hasPersonalization && !fields.length && product.personalization && (
                 <div className="mt-7">
                   <label className="block text-sm font-bold uppercase tracking-[0.16em] text-brand-coral">
@@ -167,7 +170,7 @@ export default function ProductDetails({ product, relatedProducts }) {
               )}
 
               <button onClick={handleAddToCart} disabled={product.hasVariations&&!selectedVariation} className="mt-8 w-full rounded-full bg-brand-plum px-10 py-4 text-sm font-bold uppercase tracking-wide text-white shadow-soft transition hover:bg-brand-coral">Add to Cart</button>
-              <p className="mt-3 text-center text-sm text-brand-taupe">Secure checkout. Need help choosing? Contact us before ordering.</p>
+              <p className="mt-3 text-center text-sm text-brand-taupe">Private preview: try the personalization and cart. Direct ordering is not yet enabled.</p>
             </div>
           </div>
         </div>
@@ -178,7 +181,7 @@ export default function ProductDetails({ product, relatedProducts }) {
           {[
             ["What's Included", "See the product description above for contents, selected options, and any custom details."],
             ["Perfect For", "Birthdays, holidays, care packages, party favors, and thoughtful just-because gifts."],
-            ["Processing & Shipping", `Processing time is ${processingTime}. Orders over $50 qualify for free shipping.`],
+            ["Processing & Shipping", `Processing time is ${processingTime}. ${product.freeShipping?"Shipping is included.":"Orders over $50 qualify for free shipping."}`],
           ].map(([title, copy]) => (
             <div key={title} className="rounded-[1.5rem] p-6 boutique-card">
               <h2 className="font-display text-3xl text-brand-plum">{title}</h2>

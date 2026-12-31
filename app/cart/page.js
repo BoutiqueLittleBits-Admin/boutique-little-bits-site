@@ -153,7 +153,7 @@ export default function CartPage() {
                   <div>
                     <h2 className="font-display text-2xl leading-tight text-brand-plum">{item.name}</h2>
                     {item.personalization && (
-                      <p className="mt-2 rounded-xl bg-brand-cream px-3 py-2 text-sm text-brand-taupe">
+                      <p className="mt-2 whitespace-pre-line break-words rounded-xl bg-brand-cream px-3 py-2 text-sm text-brand-taupe">
                         Personalization: {item.personalization}
                       </p>
                     )}
@@ -164,7 +164,7 @@ export default function CartPage() {
                     <div className="inline-flex items-center rounded-full border border-brand-lavender bg-brand-cream p-1">
                       <button onClick={() => updateQuantity(item.cartKey || item.slug, Math.max(1, (item.quantity || 1) - 1))} className="h-8 w-8 rounded-full text-brand-plum transition hover:bg-white">-</button>
                       <span className="w-9 text-center text-sm font-bold text-brand-ink">{item.quantity || 1}</span>
-                      <button onClick={() => updateQuantity(item.cartKey || item.slug, (item.quantity || 1) + 1)} className="h-8 w-8 rounded-full text-brand-plum transition hover:bg-white">+</button>
+                      <button disabled={!!item.personalizationAnswers} aria-label={item.personalizationAnswers?"Add personalized gifts separately":"Increase quantity"} onClick={() => updateQuantity(item.cartKey || item.slug, (item.quantity || 1) + 1)} className="h-8 w-8 rounded-full text-brand-plum transition hover:bg-white">+</button>
                     </div>
                     <button onClick={() => removeFromCart(item.cartKey || item.slug)} className="text-sm font-semibold text-brand-taupe transition hover:text-brand-coral">
                       Remove
@@ -279,10 +279,10 @@ export default function CartPage() {
                 </div>
               </div>
 
-              <button onClick={handleCheckout} disabled={checkoutBusy || zipCode.length!==5 || (!qualifiesForFreeShipping && !selectedRate)} className="mt-6 w-full rounded-full bg-brand-plum px-6 py-4 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-brand-coral disabled:cursor-not-allowed disabled:opacity-50">
-                Proceed to Checkout
+              <button onClick={handleCheckout} disabled={true || checkoutBusy || zipCode.length!==5 || (!qualifiesForFreeShipping && !selectedRate)} className="mt-6 w-full rounded-full bg-brand-plum px-6 py-4 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-brand-coral disabled:cursor-not-allowed disabled:opacity-50">
+                Checkout coming soon
               </button>
-              <p className="mt-4 text-center text-xs leading-5 text-brand-taupe">Secure checkout powered by Stripe. Ships from Boutique Little Bits.</p>
+              <p className="mt-4 text-center text-xs leading-5 text-brand-taupe">Private preview only. No payments are accepted.</p>
             </div>
           </aside>
         </div>

@@ -45,7 +45,7 @@ export default function CartDropdown() {
               <p className="text-sm text-brand-coral font-bold">${item.price} x {item.quantity || 1}</p>
             </div>
             <button 
-              onClick={() => removeFromCart(item.slug)}
+              onClick={() => removeFromCart(item.cartKey || item.slug)}
               className="text-brand-taupe hover:text-brand-coral transition-colors flex-shrink-0"
             >
               ✕

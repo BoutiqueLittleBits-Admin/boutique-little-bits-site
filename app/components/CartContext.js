@@ -68,7 +68,7 @@ export function CartProvider({ children }) {
     setCart(prevCart => {
       const nextCart = prevCart.map(item => 
         getCartItemKey(item) === cartKey 
-          ? { ...item, quantity }
+          ? { ...item, quantity: item.personalizationAnswers ? 1 : quantity }
           : item
       );
       saveCart(nextCart);

@@ -60,3 +60,26 @@ test('repeated webhook after private record is marked notified succeeds without 
  const session={id:'repeat',payment_status:'paid',currency:'usd',amount_total:100,shipping_details:{address:{country:'US',postal_code:'72714'}},metadata:{littlebits_version:'2',littlebits_order_id:stored}};
  let n=0;const deps={orderStore,secret,notifySeller:async()=>{n++}};await fulfillmentHandler(session,deps);assert.equal((await fulfillmentHandler(session,deps)).status,'already-notified');assert.equal(n,1);
 });
+
+import {previewProduct,braceletSlug,countdowns} from '../lib/preview-personalized-catalog.mjs';
+test('preview bracelet uses verified prices and preserves structured order details',async()=>{
+ const product=previewProduct({active:true,title:'Bracelet',quantity:10,shippingProfile:'large-box'},braceletSlug);
+ const get=async()=>product;
+ const make=(style,colors,name='Synthetic')=>({slug:braceletSlug,price:45,variationName:'10 letters',quantity:1,personalizationAnswers:{name,colorStyle:style,colors,inspiration:'photo 2',email:'sample@example.invalid'}});
+ const items=[make('Custom 3 Colors','pink, orange, yellow'),make('Classic Rainbow','Classic','Second')];
+ const result=await validateCart({items},get,now);assert.equal(result.subtotal,9000);assert.equal(result.freeShipping,true);assert.equal(result.lines[1].personalization.find(x=>x.key==='colors').value,'Classic');
+ for(const item of [make('Custom 3 Colors','pink, orange'),make('Pastel Rainbow','Classic'),make('Invalid','other'),{...items[0],price:38.5},{...items[0],quantity:2}])await assert.rejects(validateCart({items:[item]},get,now),CheckoutError);
+ let sent;await checkoutHandler({items,zipCode:'72714'},{getProduct:get,createSession:async p=>{sent=p;return{id:'synthetic_bracelet',url:'mock'}},secret,orderStore,baseUrl:'https://example.invalid',now});
+ const stored=records.get(sent.metadata.littlebits_order_id).order;
+ assert.equal(stored.lines[0].personalization.find(x=>x.key==='name').value,'Synthetic');assert.equal(stored.lines[1].personalization.find(x=>x.key==='name').value,'Second');
+ assert(!JSON.stringify(sent.metadata).includes('sample@'));
+});
+test('countdowns display current reference prices and safely remain unavailable to real checkout',async()=>{
+ assert.equal(countdowns[0].variations[1].price,42);assert.equal(countdowns[1].basePrice,70);assert.equal(countdowns[1].fixedShipDate,'2027-01-19');
+ const birthday=previewProduct(null,'birthday-countdown');const item={...sibling('Synthetic','8',''),slug:'birthday-countdown'};
+ await assert.rejects(validateCart({items:[item]},async()=>birthday,now),CheckoutError);
+ const validated=await validateCart({items:[item]},async()=>({...birthday,quantity:5}),now);assert.equal(validated.subtotal,5500);
+ const valentine=previewProduct(null,'valentine-countdown');const val={slug:'valentine-countdown',price:70,quantity:1,personalizationAnswers:{recipient:'Synthetic, age 8, likes drawing, no slime',email:''}};
+ await assert.rejects(validateCart({items:[val]},async()=>valentine,now),CheckoutError);
+ const simulated=await validateCart({items:[val]},async()=>({...valentine,quantity:5,orderCutoff:'2027-01-18'}),now);assert.equal(simulated.subtotal,7000);assert.equal(simulated.lines[0].personalization[0].value,val.personalizationAnswers.recipient);
+});

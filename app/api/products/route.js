@@ -1,3 +1,4 @@
+import {previewCards} from '../../../lib/preview-personalized-catalog.mjs';
 import { NextResponse } from 'next/server';
 import { client } from '../../../lib/sanity';
 
@@ -44,7 +45,7 @@ export async function GET(request) {
 
   try {
     const products = await client.fetch(featured ? featuredProductsQuery : allProductsQuery);
-    return NextResponse.json({ products: products || [] });
+    return NextResponse.json({ products: previewCards(products || [],featured) });
   } catch (error) {
     console.error('Product API fetch error:', error);
     return NextResponse.json({ products: [], error: 'Unable to load products' }, { status: 500 });
