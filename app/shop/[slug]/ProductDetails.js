@@ -91,10 +91,11 @@ export default function ProductDetails({ product, relatedProducts }) {
             <div>
               <div className="rounded-[2rem] p-4 shadow-boutique boutique-panel">
                 <div className="flex aspect-square items-center justify-center overflow-hidden rounded-[1.5rem] bg-brand-cream">
-                  <img src={allImages[selectedImageIndex] || '/placeholder.png'} alt={product.title} className="h-full w-full object-contain p-6" />
+                  <img src={allImages[selectedImageIndex] || '/placeholder.png'} alt={product.imageLabels?.[selectedImageIndex] || product.title} className="h-full w-full object-contain p-6" />
                 </div>
               </div>
 
+              {product.imageLabels?.[selectedImageIndex] && <p className="mt-2 text-xs text-brand-taupe">{product.imageLabels[selectedImageIndex]}</p>}
               {allImages.length > 1 && (
                 <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
                   {allImages.map((img, idx) => (
@@ -103,7 +104,7 @@ export default function ProductDetails({ product, relatedProducts }) {
                       onClick={() => setSelectedImageIndex(idx)}
                       className={`h-20 w-20 flex-shrink-0 overflow-hidden rounded-[1rem] border-2 bg-white transition-all ${selectedImageIndex === idx ? 'border-brand-plum' : 'border-white hover:border-brand-lavender'}`}
                     >
-                      <img src={img} alt="" className="h-full w-full object-contain p-2" />
+                      <img src={img} alt={product.imageLabels?.[idx] || `Product photo ${idx+1}`} className="h-full w-full object-contain p-2" />
                     </button>
                   ))}
                 </div>
