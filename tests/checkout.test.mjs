@@ -65,7 +65,7 @@ import {previewProduct,braceletSlug,countdowns} from '../lib/preview-personalize
 test('preview bracelet uses verified prices and preserves structured order details',async()=>{
  const product=previewProduct({active:true,title:'Bracelet',quantity:10,shippingProfile:'large-box',description:[{children:[{text:'\nSIZING OPTIONS: 7 letters ($38.50) | 10 letters ($43.50) | 15 letters ($47.50)'}]}]},braceletSlug);
  assert(product.description[0].children[0].text.includes('1-7 letters ($40)'));
- assert.equal(product.images[0],'/bracelets/madeleine-original.jpeg');assert.equal(product.images.length,9);assert.equal(product.imageLabels.length,9);assert.match(product.specialNote,/AI-assisted background cleanup/);assert.match(product.specialNote,/pom-poms are not included/);assert(product.images[8].includes('5888005579'));
+ assert.equal(product.images[0],'/bracelets/lily-lochlan-illustrative-model.webp');assert.equal(product.images[1],'/bracelets/madeleine-original.jpeg');assert.equal(product.images.length,10);assert.equal(product.imageLabels.length,10);assert.match(product.imageLabels[0],/AI-assisted illustration/);assert.match(product.specialNote,/AI-assisted background cleanup/);assert.match(product.specialNote,/pom-poms are not included/);assert(product.images[9].includes('5888005579'));
  const get=async()=>product;
  const make=(style,colors,name='Synthetic',spacer='Pearl')=>({slug:braceletSlug,price:45,variationName:'10 letters',quantity:1,personalizationAnswers:{name,colorStyle:style,colors,spacer,inspiration:'photo 2',email:'sample@example.invalid'}});
  const items=[make('Custom 3 Colors','pink, orange, yellow'),make('Classic Rainbow','Classic','Second','Silver Disco Ball')];
