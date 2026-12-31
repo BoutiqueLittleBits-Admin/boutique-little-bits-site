@@ -63,7 +63,8 @@ test('repeated webhook after private record is marked notified succeeds without 
 
 import {previewProduct,braceletSlug,countdowns} from '../lib/preview-personalized-catalog.mjs';
 test('preview bracelet uses verified prices and preserves structured order details',async()=>{
- const product=previewProduct({active:true,title:'Bracelet',quantity:10,shippingProfile:'large-box'},braceletSlug);
+ const product=previewProduct({active:true,title:'Bracelet',quantity:10,shippingProfile:'large-box',description:[{children:[{text:'\nSIZING OPTIONS: 7 letters ($38.50) | 10 letters ($43.50) | 15 letters ($47.50)'}]}]},braceletSlug);
+ assert(product.description[0].children[0].text.includes('1-7 letters ($40)'));
  const get=async()=>product;
  const make=(style,colors,name='Synthetic',spacer='Pearl')=>({slug:braceletSlug,price:45,variationName:'10 letters',quantity:1,personalizationAnswers:{name,colorStyle:style,colors,spacer,inspiration:'photo 2',email:'sample@example.invalid'}});
  const items=[make('Custom 3 Colors','pink, orange, yellow'),make('Classic Rainbow','Classic','Second','Silver Disco Ball')];
