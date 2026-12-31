@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: little-bits-staging
+    runtime: node
+    plan: free
+    buildCommand: npm ci --legacy-peer-deps && npm run build
+    startCommand: node --max-old-space-size=320 node_modules/next/dist/bin/next start
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: 24.13.0
+      - key: STAGING_AUTH_USER
+        sync: false
+      - key: STAGING_AUTH_SECRET
+        sync: false

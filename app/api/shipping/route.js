@@ -1,63 +1,32 @@
-export async function POST(request) {
-  try {
-    const { zipCode, packageType } = await request.json();
-
-    if (!zipCode || zipCode.length !== 5) {
-      return Response.json({ error: 'Valid 5-digit zip code required' }, { status: 400 });
-    }
-
-    if (!process.env.SHIPPO_API_KEY) {
-      return Response.json({ error: 'Shipping rates are not configured in this local environment.' }, { status: 400 });
-    }
-
-    const packages = {
-      'small-envelope': { weight: 10, length: 7, width: 4, height: 1 },
-      'jumbo-bracelet': { weight: 10, length: 18, width: 10, height: 6 },
-    };
-
-    const selectedPackage = packages[packageType] || packages['small-envelope'];
-
-    const shippoResponse = await fetch('https://api.goshippo.com/shipments/', {
-      method: 'POST',
-      headers: {
-        'Authorization': `ShippoToken ${process.env.SHIPPO_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        address_from: { name: 'Boutique Little Bits', street1: '123 Main St', city: 'Bentonville', state: 'AR', zip: '72714', country: 'US' },
-        address_to: { zip: zipCode, country: 'US' },
-        parcels: [{ length: selectedPackage.length.toString(), width: selectedPackage.width.toString(), height: selectedPackage.height.toString(), distance_unit: 'in', weight: selectedPackage.weight.toString(), mass_unit: 'oz' }],
-        async: false,
-      }),
-    });
-
-    const shipment = await shippoResponse.json();
-
-    if (!shipment.rates || shipment.rates.length === 0) {
-      return Response.json({ error: 'No shipping rates available' }, { status: 400 });
-    }
-
-    const roundUpToHalf = (num) => Math.ceil(num * 2) / 2;
-
-    const rates = shipment.rates
-      .filter(rate => rate.provider === 'USPS')
-      .map(rate => ({
-        id: rate.object_id,
-        carrier: rate.provider,
-        service: rate.servicelevel.name,
-        price: roundUpToHalf(parseFloat(rate.amount)),
-        estimatedDays: rate.estimated_days || '3-5',
-      }))
-      .sort((a, b) => a.price - b.price)
-      .slice(0, 3);
-
-    if (rates.length === 0) {
-      return Response.json({ error: 'No USPS shipping rates available for this destination.' }, { status: 400 });
-    }
-
-    return Response.json({ rates });
-  } catch (error) {
-    console.error('Shipping error:', error);
-    return Response.json({ error: 'Failed to calculate shipping' }, { status: 500 });
+import { CheckoutError, validateCart, quoteKey, signQuote } from '../../../lib/checkout-core.mjs';
+import { getCheckoutProduct } from '../../../lib/checkout-catalog';
+export async function POST(request){
+ try{
+  const body=await request.json();const zip=body.zipCode;
+  if(typeof zip!=='string'||!/^\d{5}$/.test(zip))return Response.json({error:'Enter a valid US ZIP code.'},{status:400});
+  const order=await validateCart(body,getCheckoutProduct);
+  if(order.freeShipping)return Response.json({rates:[],freeShipping:true});
+  const origin=JSON.parse(process.env.SHIPPING_ORIGIN_JSON||'null');
+  const packages=JSON.parse(process.env.SHIPPING_PARCELS_JSON||'null');
+  if(!origin||!packages||origin.country!=='US'||!origin.street1||!origin.city||!origin.state||!/^\d{5}$/.test(origin.zip)||!process.env.SHIPPO_API_KEY||!process.env.CHECKOUT_RECORD_SECRET)return Response.json({error:'Shipping needs configuration. Please contact us.'},{status:503});
+  const parcels=[];
+  for(const line of order.lines){
+    const profile=line.shippingProfile==='jumbo-bracelet'?'large-box':line.shippingProfile;
+    const parcel=packages[profile];
+    if(!parcel||!['weight','length','width','height'].every(k=>Number.isFinite(parcel[k])&&parcel[k]>0))return Response.json({error:'This package needs a shipping quote. Please contact us.'},{status:503});
+    for(let i=0;i<line.quantity;i++){parcels.push({length:String(parcel.length),width:String(parcel.width),height:String(parcel.height),weight:String(parcel.weight),distance_unit:'in',mass_unit:'oz'});}
   }
+  if(parcels.length>20)return Response.json({error:'Please contact us for a large order.'},{status:400});
+  const response=await fetch('https://api.goshippo.com/shipments/',{method:'POST',headers:{Authorization:'ShippoToken '+process.env.SHIPPO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({address_from:origin,address_to:{zip,country:'US'},parcels,async:false})});
+  if(!response.ok)return Response.json({error:'Shipping quote unavailable.'},{status:503});
+  const shipment=await response.json();
+  const signature=quoteKey(order,zip),expiresAt=Date.now()+15*60*1000;
+  const rates=(shipment.rates||[]).filter(r=>r.provider==='USPS'&&r.currency==='USD'&&Number.isFinite(Number(r.amount))&&Number(r.amount)>0&&typeof r.object_id==='string'&&typeof r.servicelevel?.name==='string').map(r=>{
+    const cents=Math.ceil(Number(r.amount)*2)*50;
+    const q={id:r.object_id,carrier:r.provider,service:r.servicelevel.name,cents,days:r.estimated_days||'3-5',zip,signature,expiresAt};
+    return {id:q.id,carrier:q.carrier,service:q.service,price:cents/100,estimatedDays:q.days,token:signQuote(q,process.env.CHECKOUT_RECORD_SECRET)};
+  }).sort((a,b)=>a.price-b.price).slice(0,3);
+  if(!rates.length)return Response.json({error:'No USPS shipping rates available for this ZIP.'},{status:400});
+  return Response.json({rates});
+ }catch(err){return Response.json({error:err instanceof CheckoutError?err.message:'Shipping quote unavailable.'},{status:err instanceof CheckoutError?400:503});}
 }

@@ -8,6 +8,7 @@ export default function CartPage() {
   const [zipCode, setZipCode] = useState('');
   const [shippingRates, setShippingRates] = useState([]);
   const [selectedRate, setSelectedRate] = useState(null);
+  const [checkoutBusy,setCheckoutBusy]=useState(false);
   const [loadingRates, setLoadingRates] = useState(false);
   const [error, setError] = useState('');
   const [giftWrap, setGiftWrap] = useState(false);
@@ -28,7 +29,7 @@ export default function CartPage() {
   const giftWrapTotal = giftWrap ? GIFT_WRAP_PRICE : 0;
   const cartSubtotal = subtotal + giftWrapTotal;
   const freeShippingThreshold = 50;
-  const qualifiesForFreeShipping = cartSubtotal >= freeShippingThreshold;
+  const qualifiesForFreeShipping = cartSubtotal >= freeShippingThreshold || (cart.length>0&&cart.every(i=>i.freeShipping===true));
   const amountToFreeShipping = Math.max(freeShippingThreshold - cartSubtotal, 0);
 
   const getShippingProfile = () => {
@@ -51,15 +52,15 @@ export default function CartPage() {
       const response = await fetch('/api/shipping', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ zipCode, packageType: getShippingProfile() }),
+        body: JSON.stringify({ zipCode, items:cart,giftWrap,giftMessage }),
       });
       const data = await response.json();
 
       if (data.error) {
         setError(data.error);
       } else {
-        setShippingRates(data.rates);
-        if (data.rates.length > 0) setSelectedRate(data.rates[0]);
+        setShippingRates(data.rates || []);
+        if (data.rates?.length > 0) setSelectedRate(data.rates[0]);
       }
     } catch (err) {
       setError('Failed to calculate shipping. Please try again.');
@@ -69,18 +70,21 @@ export default function CartPage() {
   };
 
   const handleCheckout = async () => {
+    if(zipCode.length!==5){setError("Please enter your US shipping ZIP code");return;}
     if (!qualifiesForFreeShipping && !selectedRate) {
       setError('Please calculate shipping first');
       return;
     }
 
+    setCheckoutBusy(true);
     try {
       const response = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: cart,
-          shippingRate: qualifiesForFreeShipping ? null : selectedRate,
+          shippingToken: qualifiesForFreeShipping ? null : selectedRate?.token,
+          zipCode,
           giftWrap,
           giftMessage: giftMessage.trim() || null,
         }),
@@ -90,11 +94,11 @@ export default function CartPage() {
       if (data.url) {
         window.location.href = data.url;
       } else {
-        setError('Checkout failed. Please try again.');
+        setError(data.error || 'Checkout failed. Please try again.');
       }
     } catch (err) {
       setError('Checkout failed. Please try again.');
-    }
+    } finally {setCheckoutBusy(false);}
   };
 
   if (cart.length === 0) {
@@ -223,6 +227,7 @@ export default function CartPage() {
               {qualifiesForFreeShipping ? (
                 <div className="my-6 rounded-[1.25rem] border border-brand-mint bg-brand-mint/30 p-4">
                   <p className="font-bold text-brand-sage">You qualify for free shipping.</p>
+                  <label className='block mt-3 text-sm font-bold text-brand-plum'>Shipping ZIP code (US)<input className='block w-full mt-2 rounded-full border border-brand-lavender px-4 py-3' type='text' value={zipCode} onChange={e=>setZipCode(e.target.value.replace(/\D/g,'').slice(0,5))} placeholder='ZIP code'/></label>
                 </div>
               ) : (
                 <>
@@ -236,7 +241,7 @@ export default function CartPage() {
                   <div className="mb-4">
                     <label className="block text-sm font-bold text-brand-plum">Shipping Zip Code</label>
                     <div className="mt-2 flex gap-2">
-                      <input type="text" value={zipCode} onChange={(e) => setZipCode(e.target.value.replace(/\D/g, '').slice(0, 5))} placeholder="Zip code" className="min-w-0 flex-1 rounded-full border border-brand-lavender bg-brand-cream px-4 py-3 text-brand-ink outline-none focus:border-brand-plum focus:ring-2 focus:ring-brand-lavender" />
+                      <input type="text" value={zipCode} onChange={(e) => {setZipCode(e.target.value.replace(/\D/g, '').slice(0, 5));setSelectedRate(null);setShippingRates([]);}} placeholder="Zip code" className="min-w-0 flex-1 rounded-full border border-brand-lavender bg-brand-cream px-4 py-3 text-brand-ink outline-none focus:border-brand-plum focus:ring-2 focus:ring-brand-lavender" />
                       <button onClick={calculateShipping} disabled={loadingRates || zipCode.length !== 5} className="rounded-full bg-brand-sage px-4 py-3 text-sm font-bold text-white transition hover:bg-brand-plum disabled:cursor-not-allowed disabled:opacity-50">{loadingRates ? '...' : 'Calculate'}</button>
                     </div>
                   </div>
@@ -274,7 +279,7 @@ export default function CartPage() {
                 </div>
               </div>
 
-              <button onClick={handleCheckout} disabled={!qualifiesForFreeShipping && !selectedRate} className="mt-6 w-full rounded-full bg-brand-plum px-6 py-4 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-brand-coral disabled:cursor-not-allowed disabled:opacity-50">
+              <button onClick={handleCheckout} disabled={checkoutBusy || zipCode.length!==5 || (!qualifiesForFreeShipping && !selectedRate)} className="mt-6 w-full rounded-full bg-brand-plum px-6 py-4 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-brand-coral disabled:cursor-not-allowed disabled:opacity-50">
                 Proceed to Checkout
               </button>
               <p className="mt-4 text-center text-xs leading-5 text-brand-taupe">Secure checkout powered by Stripe. Ships from Boutique Little Bits.</p>
@@ -285,3 +290,5 @@ export default function CartPage() {
     </div>
   );
 }
+
+

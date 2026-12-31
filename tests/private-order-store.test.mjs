@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newDb} from 'pg-mem';
+import {createOrderStore} from '../lib/private-order-store.js';
+import {readFileSync} from 'node:fs';
+test('SQL store holds independent orders and atomic claim, retry, binding and status',async()=>{
+ const db=newDb();
+ db.public.none(readFileSync(new URL('../lib/private-orders.sql',import.meta.url),'utf8').split('REVOKE')[0]);
+ const {Pool}=db.adapters.createPg(); const pool=new Pool();
+ const query=(parts,...values)=>pool.query(parts.reduce((s,p,i)=>s+p+(i<values.length?'$'+(i+1):''),''), values).then(r=>r.rows);
+ const store=createOrderStore(query);
+ const a=await store.create({lines:[{name:'Synthetic A'}, {name:'Synthetic B'}]});
+ const b=await store.create({lines:[{name:'Synthetic C'}]});
+ await store.bind(a,'cs_test_a');
+ await store.bind(b,'cs_test_b');
+ await assert.rejects(store.bind(a,'cs_test_b'));
+ await assert.rejects(store.claim(a,'cs_test_b'));
+ const [x,y]=await Promise.all([store.claim(a,'cs_test_a'),store.claim(a,'cs_test_a')]);
+ assert.equal([x,y].filter(Boolean).length,1);
+ const c=x||y; assert.deepEqual(c.order.lines.map(l=>l.name),['Synthetic A','Synthetic B']);
+ await assert.rejects(store.mark(a,'incorrect','notified'));
+ await store.mark(a,c.claim,'pending');
+ const retry=await store.claim(a,'cs_test_a');assert.ok(retry.claim);
+ await store.mark(a,retry.claim,'notified',{fulfillmentStatus:'READY'});
+ assert.deepEqual(await store.claim(a,'cs_test_a'),{alreadyNotified:true});
+ assert.equal((await store.read(b)).status,'pending');
+ await pool.end();
+});

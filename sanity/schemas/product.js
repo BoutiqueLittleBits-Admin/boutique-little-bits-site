@@ -98,6 +98,18 @@ export default defineType({
         { name: 'required', title: 'Required?', type: 'boolean', initialValue: true },
       ],
     }),
+    defineField({ name: 'personalizationFields', title: 'Individual personalization questions', type: 'array', hidden:({document})=>!document?.hasPersonalization, of:[{type:'object',fields:[
+      {name:'key',type:'string',validation:Rule=>Rule.required().regex(/^[a-zA-Z][a-zA-Z0-9]*$/)},
+      {name:'label',type:'string',validation:Rule=>Rule.required()},
+      {name:'instructions',type:'text'},
+      {name:'type',type:'string',options:{list:['text','email','number','date']},initialValue:'text'},
+      {name:'maxLength',type:'number',initialValue:256,validation:Rule=>Rule.min(1).max(1500)},
+      {name:'required',type:'boolean',initialValue:true}
+    ]}]}),
+    defineField({name:'freeShipping',title:'Free tracked shipping included',type:'boolean',initialValue:false}),
+    defineField({name:'countdownKind',type:'string',options:{list:['valentine','birthday']}}),
+    defineField({name:'fixedShipDate',type:'date',hidden:({document})=>document?.countdownKind!=='valentine'}),
+    defineField({name:'orderCutoff',type:'date',hidden:({document})=>document?.countdownKind!=='valentine'}),
     defineField({
       name: 'shippingProfile',
       title: 'Shipping Profile',
@@ -165,3 +177,4 @@ export default defineType({
     }),
   ],
 });
+

@@ -4,6 +4,7 @@ import { useCart } from './components/CartContext';
 import Toast from './components/Toast';
 import TrustStrip from './components/TrustStrip';
 import ProductBadges from './components/ProductBadges';
+import SeasonalCelebrations from './components/SeasonalCelebrations';
 
 export default function Home() {
   const { addToCart } = useCart();
@@ -41,6 +42,7 @@ export default function Home() {
       price: item.basePrice?.toFixed(2),
       image: item.image,
       shippingProfile: item.shippingProfile,
+      freeShipping: item.freeShipping,
     });
     setShowToast(true);
     setTimeout(() => setShowToast(false), 2200);
@@ -65,6 +67,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <SeasonalCelebrations />
 
       {featuredProducts.length > 0 && (
       <section className="relative overflow-hidden px-6 py-16 watercolor-soft">
@@ -204,3 +208,5 @@ export default function Home() {
     </div>
   );
 }
+
+

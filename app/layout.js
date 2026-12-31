@@ -1,5 +1,5 @@
 import './globals.css'
-import Script from 'next/script'
+
 import Header from './components/Header'
 import Footer from './components/Footer'
 import { CartProvider } from './components/CartContext'
@@ -48,39 +48,13 @@ export const metadata = {
     title: 'Boutique Little Bits | Curated Gifts & Joyful Surprises',
     description: 'Shop curated gift sets, personalized friendship bracelets, spa kits, kids gifts, and unique accessories. Free shipping over $50!',
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
-  },
-  verification: {
-    google: 'xggMgmidX1Tj2UZ1tFQ5wgXuN5pBIbX8kZvF_GusfME',
-  },
+  robots: { index: false, follow: false },
 }
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${fraunces.variable} ${nunito.variable} ${logoScript.variable}`}>
-      <head>
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-G00Z5GWDYB"
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-G00Z5GWDYB');
-          `}
-        </Script>
-      </head>
+      <head><meta name="robots" content="noindex, nofollow, noarchive" /></head>
       <body>
         <CartProvider>
           <Header />
@@ -91,3 +65,4 @@ export default function RootLayout({ children }) {
     </html>
   );
 }
+

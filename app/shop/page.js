@@ -107,6 +107,7 @@ export default function ShopPage() {
       price: item.basePrice?.toFixed(2),
       image: item.image,
       shippingProfile: item.shippingProfile,
+      freeShipping: item.freeShipping,
     });
     setShowToast(true);
     setTimeout(() => setShowToast(false), 2200);
@@ -239,3 +240,4 @@ export default function ShopPage() {
     </div>
   );
 }
+

@@ -13,6 +13,7 @@ const allProductsQuery = `
       title
     },
     shippingProfile,
+    freeShipping,
     hasVariations,
     hasPersonalization,
     featured
@@ -32,6 +33,7 @@ const featuredProductsQuery = `
     hasVariations,
     hasPersonalization,
     shippingProfile,
+    freeShipping,
     featured
   }
 `;
@@ -48,3 +50,4 @@ export async function GET(request) {
     return NextResponse.json({ products: [], error: 'Unable to load products' }, { status: 500 });
   }
 }
+

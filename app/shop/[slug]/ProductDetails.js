@@ -20,10 +20,12 @@ export default function ProductDetails({ product, relatedProducts }) {
   const { addToCart } = useCart();
   const [showToast, setShowToast] = useState(false);
   const [selectedVariation, setSelectedVariation] = useState(
-    product.hasVariations ? product.variations?.[0] || null : null
+    product.hasVariations ? product.variations?.find(v=>v.inStock!==false) || null : null
   );
   const [personalizationText, setPersonalizationText] = useState('');
   const [personalizationError, setPersonalizationError] = useState('');
+  const [personalizationAnswers,setPersonalizationAnswers] = useState({});
+  const fields=product.personalizationFields||[];
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   const getProcessingTimeText = () => {
@@ -38,18 +40,21 @@ export default function ProductDetails({ product, relatedProducts }) {
   };
 
   const handleAddToCart = () => {
-    if (product.hasPersonalization && product.personalization?.required && !personalizationText.trim()) {
+    if (product.hasPersonalization && (fields.length ? fields.some(f=>f.required && !String(personalizationAnswers[f.key]||"").trim()) : product.personalization?.required && !personalizationText.trim())) {
       setPersonalizationError('Please fill in the personalization details');
       return;
     }
     setPersonalizationError('');
     const allImages = product.images?.length > 0 ? product.images : [product.externalImageUrl];
     const variationName = selectedVariation?.name || '';
-    const personalization = personalizationText.trim();
+    const personalization = fields.length ? fields.map(f=>personalizationAnswers[f.key] ? f.label+": "+personalizationAnswers[f.key] : "").filter(Boolean).join("\n") : personalizationText.trim();
     const cartKeyParts = [product.slug?.current, variationName, personalization].filter(Boolean);
     const cartItem = {
       slug: product.slug?.current,
-      cartKey: cartKeyParts.join('|'),
+      cartKey: fields.length ? crypto.randomUUID() : cartKeyParts.join('|'),
+      variationName,
+      freeShipping: product.freeShipping,
+      personalizationAnswers: fields.length ? personalizationAnswers : undefined,
       name: variationName ? product.title + ' - ' + variationName : product.title,
       price: selectedVariation ? selectedVariation.price.toFixed(2) : product.basePrice.toFixed(2),
       image: allImages[0],
@@ -138,7 +143,7 @@ export default function ProductDetails({ product, relatedProducts }) {
                   <label className="block text-sm font-bold uppercase tracking-[0.16em] text-brand-coral">Choose an option</label>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {product.variations.map((v, i) => (
-                      <button key={i} onClick={() => setSelectedVariation(v)} className={`rounded-full border px-4 py-2 text-sm font-bold transition ${selectedVariation?.name === v.name ? 'border-brand-plum bg-brand-plum text-white' : 'border-brand-lavender bg-white text-brand-plum hover:bg-brand-cream'}`}>
+                      <button key={i} disabled={v.inStock===false} onClick={() => setSelectedVariation(v)} className={`rounded-full border px-4 py-2 text-sm font-bold transition ${selectedVariation?.name === v.name ? 'border-brand-plum bg-brand-plum text-white' : 'border-brand-lavender bg-white text-brand-plum hover:bg-brand-cream'}`}>
                         {v.name} - ${v.price.toFixed(2)}
                       </button>
                     ))}
@@ -146,7 +151,8 @@ export default function ProductDetails({ product, relatedProducts }) {
                 </div>
               )}
 
-              {product.hasPersonalization && product.personalization && (
+              {product.hasPersonalization && fields.length>0 && (<div className="mt-7 space-y-5">{fields.map(f=>(<div key={f.key}><label htmlFor={f.key} className="block font-bold text-brand-plum">{f.label}{f.required?" *":""}</label><p className="text-sm text-brand-taupe mt-1">{f.instructions}</p>{f.type==="text"&&f.maxLength>256?<textarea id={f.key} value={personalizationAnswers[f.key]||""} maxLength={f.maxLength} onChange={e=>setPersonalizationAnswers({...personalizationAnswers,[f.key]:e.target.value})} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream" rows={3}/>:<input id={f.key} type={["email","number","date"].includes(f.type)?f.type:"text"} value={personalizationAnswers[f.key]||""} maxLength={f.maxLength||256} onChange={e=>setPersonalizationAnswers({...personalizationAnswers,[f.key]:e.target.value})} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream"/>}</div>))}{personalizationError&&<p className="text-red-600">{personalizationError}</p>}</div>)}
+              {product.hasPersonalization && !fields.length && product.personalization && (
                 <div className="mt-7">
                   <label className="block text-sm font-bold uppercase tracking-[0.16em] text-brand-coral">
                     {product.personalization.label || 'Personalization'}{product.personalization.required && <span className="text-brand-coral">*</span>}
@@ -160,7 +166,7 @@ export default function ProductDetails({ product, relatedProducts }) {
                 </div>
               )}
 
-              <button onClick={handleAddToCart} className="mt-8 w-full rounded-full bg-brand-plum px-10 py-4 text-sm font-bold uppercase tracking-wide text-white shadow-soft transition hover:bg-brand-coral">Add to Cart</button>
+              <button onClick={handleAddToCart} disabled={product.hasVariations&&!selectedVariation} className="mt-8 w-full rounded-full bg-brand-plum px-10 py-4 text-sm font-bold uppercase tracking-wide text-white shadow-soft transition hover:bg-brand-coral">Add to Cart</button>
               <p className="mt-3 text-center text-sm text-brand-taupe">Secure checkout. Need help choosing? Contact us before ordering.</p>
             </div>
           </div>
@@ -206,3 +212,4 @@ export default function ProductDetails({ product, relatedProducts }) {
     </div>
   );
 }
+
