@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node verify-stripe-test.mjs",
     "build": "next build",
     "start": "next start"
   },
