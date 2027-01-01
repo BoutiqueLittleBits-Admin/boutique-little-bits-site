@@ -65,7 +65,7 @@ import {previewProduct,braceletSlug,countdowns} from '../lib/preview-personalize
 test('preview bracelet uses verified prices and preserves structured order details',async()=>{
  const product=previewProduct({active:true,title:'Bracelet',quantity:10,shippingProfile:'large-box',description:[{children:[{text:'\nSIZING OPTIONS: 7 letters ($38.50) | 10 letters ($43.50) | 15 letters ($47.50)'}]}]},braceletSlug);
  assert(product.description[0].children[0].text.includes('1-7 letters ($40)'));
- assert.equal(product.images[0],'/bracelets/lily-lochlan-illustrative-model.webp');assert.equal(product.images[1],'/bracelets/madeleine-original.jpeg');assert.equal(product.images.length,10);assert.equal(product.imageLabels.length,10);assert.match(product.imageLabels[0],/AI-assisted illustration/);assert.match(product.specialNote,/AI-assisted background cleanup/);assert.match(product.specialNote,/pom-poms are not included/);assert(product.images[9].includes('5888005579'));
+ assert.equal(product.images[0],'/bracelets/lily-lochlan-illustrative-model.webp');assert.equal(product.images[1],'/bracelets/madeleine-original.jpeg');assert.equal(product.images.length,9);assert.equal(product.imageLabels.length,9);assert.match(product.imageLabels[0],/AI-assisted illustration/);assert.match(product.specialNote,/AI-assisted background cleanup/);assert.match(product.specialNote,/pom-poms are not included/i);assert(!product.images.some(i=>i.includes('5888005579')));
  const get=async()=>product;
  const make=(style,colors,name='Synthetic',spacer='Pearl')=>({slug:braceletSlug,price:45,variationName:'10 letters',quantity:1,personalizationAnswers:{name,colorStyle:style,colors,spacer,inspiration:'photo 2',email:'sample@example.invalid'}});
  const items=[make('Custom 3 Colors','pink, orange, yellow'),make('Classic Rainbow','Classic','Second','Silver Disco Ball')];
@@ -78,15 +78,19 @@ test('preview bracelet uses verified prices and preserves structured order detai
  assert.equal(stored.lines[1].personalization.find(x=>x.key==='spacer').value,'Silver Disco Ball');
  for(const spacer of ['Pearl','Gold','Plain Silver','Silver Disco Ball']){const result=await validateCart({items:[make('Classic Rainbow','Classic','Example',spacer)]},get,now);assert.equal(result.subtotal,4500);assert.equal(result.lines[0].personalization.find(x=>x.key==='spacer').value,spacer);}
  for(const spacer of ['','Invalid'])await assert.rejects(validateCart({items:[make('Classic Rainbow','Classic','Example',spacer)]},get,now),CheckoutError);
- const missing=make('Classic Rainbow','Classic');delete missing.personalizationAnswers.spacer;await assert.rejects(validateCart({items:[missing]},get,now),CheckoutError);
+ for(const key of ['name','colorStyle','colors','spacer']){const missing=make('Classic Rainbow','Classic');delete missing.personalizationAnswers[key];await assert.rejects(validateCart({items:[missing]},get,now),CheckoutError);}
+ const optionalBlank=make('Classic Rainbow','Classic');delete optionalBlank.personalizationAnswers.email;delete optionalBlank.personalizationAnswers.inspiration;await validateCart({items:[optionalBlank]},get,now);
  assert(!JSON.stringify(sent.metadata).includes('sample@'));
 });
 test('countdowns display current reference prices and safely remain unavailable to real checkout',async()=>{
  assert.equal(countdowns[0].variations[1].price,42);assert.equal(countdowns[1].basePrice,70);assert.equal(countdowns[1].fixedShipDate,'2027-01-19');
- const birthday=previewProduct(null,'birthday-countdown');const item={...sibling('Synthetic','8',''),slug:'birthday-countdown'};
+ const birthday=previewProduct(null,'birthday-countdown');const item={...sibling('Synthetic','8',''),slug:'birthday-countdown'};item.personalizationAnswers.avoid='None';
  await assert.rejects(validateCart({items:[item]},async()=>birthday,now),CheckoutError);
  const validated=await validateCart({items:[item]},async()=>({...birthday,quantity:5}),now);assert.equal(validated.subtotal,5500);
- const valentine=previewProduct(null,'valentine-countdown');const val={slug:'valentine-countdown',price:70,quantity:1,personalizationAnswers:{recipient:'Synthetic, age 8, likes drawing, no slime',email:''}};
+ for(const key of ['birthdayDate','age','recipient','avoid','firstOpening']){const missing={...item,personalizationAnswers:{...item.personalizationAnswers,[key]:''}};await assert.rejects(validateCart({items:[missing]},async()=>({...birthday,quantity:5}),now),CheckoutError);}
+ const valentine=previewProduct(null,'valentine-countdown');const val={slug:'valentine-countdown',price:70,quantity:1,personalizationAnswers:{name:'Synthetic',age:'8',recipient:'likes drawing',avoid:'no slime',siblings:'No',email:''}};
  await assert.rejects(validateCart({items:[val]},async()=>valentine,now),CheckoutError);
- const simulated=await validateCart({items:[val]},async()=>({...valentine,quantity:5,orderCutoff:'2027-01-18'}),now);assert.equal(simulated.subtotal,7000);assert.equal(simulated.lines[0].personalization[0].value,val.personalizationAnswers.recipient);
+ const simulated=await validateCart({items:[val]},async()=>({...valentine,quantity:5,orderCutoff:'2027-01-18'}),now);assert.equal(simulated.subtotal,7000);assert.equal(simulated.lines[0].personalization.find(a=>a.key==='recipient').value,val.personalizationAnswers.recipient);
+ for(const key of ['name','age','recipient','avoid','siblings']) { const missing={...val,personalizationAnswers:{...val.personalizationAnswers,[key]:'  '}}; await assert.rejects(validateCart({items:[missing]},async()=>({...valentine,quantity:5,orderCutoff:'2027-01-18'}),now),CheckoutError); }
+ const badAge={...val,personalizationAnswers:{...val.personalizationAnswers,age:'no'}}; await assert.rejects(validateCart({items:[badAge]},async()=>({...valentine,quantity:5,orderCutoff:'2027-01-18'}),now),CheckoutError);
 });

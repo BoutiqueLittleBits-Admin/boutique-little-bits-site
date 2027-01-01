@@ -9,7 +9,7 @@ import ProductBadges from '../../components/ProductBadges';
 function ProductDescription({ description }) {
   if (Array.isArray(description)) {
     return description.map((block, i) => (
-      <p key={i} className="mb-4 leading-8 text-brand-taupe">
+      <p key={i} className="mb-4 whitespace-pre-line leading-8 text-brand-taupe">
         {block.children?.map(child => child.text).join('')}
       </p>
     ));
@@ -45,6 +45,7 @@ export default function ProductDetails({ product, relatedProducts }) {
       setPersonalizationError('Please fill in the personalization details');
       return;
     }
+    if(fields.some(f=>f.type==='number'&&personalizationAnswers[f.key]&&(!/^\d+$/.test(personalizationAnswers[f.key])||Number(personalizationAnswers[f.key])>130))){setPersonalizationError('Please enter a valid age.');return;}
     if(fields.some(f=>f.type==='email'&&personalizationAnswers[f.key]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalizationAnswers[f.key]))){setPersonalizationError('Please enter a valid email address.');return;}
     if(product.braceletKind){const problem=validateBraceletAnswers(personalizationAnswers);if(problem){setPersonalizationError(problem);return;}}
     setPersonalizationError('');
@@ -88,7 +89,7 @@ export default function ProductDetails({ product, relatedProducts }) {
           <a href="/shop" className="inline-flex text-sm font-bold text-brand-plum transition hover:text-brand-coral">Back to Shop</a>
 
           <div className="mt-7 grid grid-cols-1 gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
-            <div>
+            <div className="min-w-0">
               <div className="rounded-[2rem] p-4 shadow-boutique boutique-panel">
                 <div className="flex aspect-square items-center justify-center overflow-hidden rounded-[1.5rem] bg-brand-cream">
                   <img src={allImages[selectedImageIndex] || '/placeholder.png'} alt={product.imageLabels?.[selectedImageIndex] || product.title} className="h-full w-full object-contain p-6" />
@@ -111,7 +112,7 @@ export default function ProductDetails({ product, relatedProducts }) {
               )}
             </div>
 
-            <div className="rounded-[2rem] p-6 shadow-boutique md:p-8 boutique-panel">
+            <div className="min-w-0 rounded-[2rem] p-6 shadow-boutique md:p-8 boutique-panel">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-brand-lavender px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-brand-plum">{product.category?.title || 'Uncategorized'}</span>
                 <ProductBadges product={product} />
@@ -138,9 +139,6 @@ export default function ProductDetails({ product, relatedProducts }) {
                 </div>
               )}
 
-              <div className="mt-6 text-lg">
-                <ProductDescription description={product.description} />
-              </div>
 
               {product.hasVariations && product.variations?.length > 0 && (
                 <div className="mt-7">
@@ -155,7 +153,7 @@ export default function ProductDetails({ product, relatedProducts }) {
                 </div>
               )}
 
-              {product.hasPersonalization && fields.length>0 && (<div className="mt-7 space-y-5">{fields.map(f=>(<div key={f.key}><label htmlFor={f.key} className="block font-bold text-brand-plum">{f.label}{f.required?" *":""}</label><p className="text-sm text-brand-taupe mt-1">{f.instructions}</p>{f.type==="select"?<select id={f.key} required={f.required} value={personalizationAnswers[f.key]||""} onChange={e=>{const value=e.target.value;setPersonalizationAnswers({...personalizationAnswers,[f.key]:value,...(product.braceletKind&&f.key==='colorStyle'?{colors:value==='Pastel Rainbow'?'Pastel':value==='Classic Rainbow'?'Classic':''}:{})});setPersonalizationError('')}} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream"><option value="">Select an option</option>{f.options.map(o=><option key={o} value={o}>{o}</option>)}</select>:f.type==="text"&&f.maxLength>256?<textarea id={f.key} required={f.required} value={personalizationAnswers[f.key]||""} maxLength={f.maxLength} onChange={e=>setPersonalizationAnswers({...personalizationAnswers,[f.key]:e.target.value})} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream" rows={3}/>:<input id={f.key} required={f.required} readOnly={product.braceletKind&&f.key==="colors"&&["Pastel Rainbow","Classic Rainbow"].includes(personalizationAnswers.colorStyle)} type={["email","number","date"].includes(f.type)?f.type:"text"} value={personalizationAnswers[f.key]||""} maxLength={f.maxLength||256} onChange={e=>setPersonalizationAnswers({...personalizationAnswers,[f.key]:e.target.value})} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream"/>}</div>))}{personalizationError&&<p className="text-red-600">{personalizationError}</p>}</div>)}
+              {product.hasPersonalization && fields.length>0 && (<div className="mt-7 space-y-5 rounded-[1.25rem] border border-brand-lavender bg-white/70 p-4"><h2 className="font-display text-2xl text-brand-plum">Personalization</h2><p className="text-sm text-brand-taupe">Please complete every required field (*) before adding your gift to the cart.</p>{fields.map(f=>(<div key={f.key}><label htmlFor={f.key} className="block font-bold text-brand-plum">{f.label}{f.required?" *":""}</label><p className="text-sm text-brand-taupe mt-1">{f.instructions}</p>{f.type==="select"?<select id={f.key} required={f.required} value={personalizationAnswers[f.key]||""} onChange={e=>{const value=e.target.value;setPersonalizationAnswers({...personalizationAnswers,[f.key]:value,...(product.braceletKind&&f.key==='colorStyle'?{colors:value==='Pastel Rainbow'?'Pastel':value==='Classic Rainbow'?'Classic':''}:{})});setPersonalizationError('')}} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream"><option value="">Select an option</option>{f.options.map(o=><option key={o} value={o}>{o}</option>)}</select>:f.type==="text"&&f.maxLength>256?<textarea id={f.key} required={f.required} value={personalizationAnswers[f.key]||""} maxLength={f.maxLength} onChange={e=>setPersonalizationAnswers({...personalizationAnswers,[f.key]:e.target.value})} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream" rows={3}/>:<input id={f.key} required={f.required} readOnly={product.braceletKind&&f.key==="colors"&&["Pastel Rainbow","Classic Rainbow"].includes(personalizationAnswers.colorStyle)} type={["email","number","date"].includes(f.type)?f.type:"text"} value={personalizationAnswers[f.key]||""} maxLength={f.maxLength||256} onChange={e=>setPersonalizationAnswers({...personalizationAnswers,[f.key]:e.target.value})} className="mt-2 w-full rounded-xl p-3 border border-brand-lavender bg-brand-cream"/>}</div>))}{personalizationError&&<p className="text-red-600">{personalizationError}</p>}</div>)}
               {product.hasPersonalization && !fields.length && product.personalization && (
                 <div className="mt-7">
                   <label className="block text-sm font-bold uppercase tracking-[0.16em] text-brand-coral">
@@ -172,6 +170,7 @@ export default function ProductDetails({ product, relatedProducts }) {
 
               <button onClick={handleAddToCart} disabled={product.hasVariations&&!selectedVariation} className="mt-8 w-full rounded-full bg-brand-plum px-10 py-4 text-sm font-bold uppercase tracking-wide text-white shadow-soft transition hover:bg-brand-coral">Add to Cart</button>
               <p className="mt-3 text-center text-sm text-brand-taupe">Private preview: try the personalization and cart. Direct ordering is not yet enabled.</p>
+              <div className="mt-8 border-t border-brand-lavender pt-6 text-lg"><h2 className="mb-3 font-display text-2xl text-brand-plum">About this item</h2><ProductDescription description={product.description} /></div>
             </div>
           </div>
         </div>
