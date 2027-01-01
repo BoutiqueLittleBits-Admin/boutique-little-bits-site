@@ -47,7 +47,7 @@ export default function ProductDetails({ product, relatedProducts }) {
     }
     if(fields.some(f=>f.type==='number'&&personalizationAnswers[f.key]&&(!/^\d+$/.test(personalizationAnswers[f.key])||Number(personalizationAnswers[f.key])>130))){setPersonalizationError('Please enter a valid age.');return;}
     if(fields.some(f=>f.type==='email'&&personalizationAnswers[f.key]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalizationAnswers[f.key]))){setPersonalizationError('Please enter a valid email address.');return;}
-    if(product.braceletKind){const problem=validateBraceletAnswers(personalizationAnswers);if(problem){setPersonalizationError(problem);return;}}
+    if(product.braceletKind){const problem=validateBraceletAnswers(personalizationAnswers,selectedVariation?.name);if(problem){setPersonalizationError(problem);return;}}
     setPersonalizationError('');
     const allImages = product.images?.length > 0 ? product.images : [product.externalImageUrl];
     const variationName = selectedVariation?.name || '';

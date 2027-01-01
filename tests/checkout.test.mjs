@@ -94,3 +94,11 @@ test('countdowns display current reference prices and safely remain unavailable 
  for(const key of ['name','age','recipient','avoid','siblings']) { const missing={...val,personalizationAnswers:{...val.personalizationAnswers,[key]:'  '}}; await assert.rejects(validateCart({items:[missing]},async()=>({...valentine,quantity:5,orderCutoff:'2027-01-18'}),now),CheckoutError); }
  const badAge={...val,personalizationAnswers:{...val.personalizationAnswers,age:'no'}}; await assert.rejects(validateCart({items:[badAge]},async()=>({...valentine,quantity:5,orderCutoff:'2027-01-18'}),now),CheckoutError);
 });
+
+test('bracelet rejects a name too long for its selected letter tier',async()=>{
+ const product=previewProduct({active:true,title:'Bracelet',quantity:10,shippingProfile:'large-box'},braceletSlug);
+ const item={slug:braceletSlug,price:40,variationName:'7 Letters',quantity:1,personalizationAnswers:{name:'SAMPLE LONG NAME',colorStyle:'Pastel Rainbow',colors:'Pastel',spacer:'Silver Disco Ball'}};
+ await assert.rejects(validateCart({items:[item]},async()=>product,now),/letter-count option/);
+ const accepted={...item,personalizationAnswers:{...item.personalizationAnswers,name:'SAMPLE'}};
+ assert.equal((await validateCart({items:[accepted]},async()=>product,now)).subtotal,4000);
+});
